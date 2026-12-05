@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2名体制 Web開発・WordPress改修・ミニツール開発｜実務10年エンジニア連携</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #101214;
+      --paper: #eceef0;
+      --surface: #ffffff;
+      --yellow: #f2c94c;
+      --line: #2a2f36;
+      --line-light: #cbd2d9;
+      --muted: #5c636e;
+    }
+    * { box-sizing: border-box; }
+    html { font-feature-settings: "palt" 1; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      font-size: 15px;
+      line-height: 1.72;
+      font-feature-settings: "palt" 1;
+    }
+    .mono { font-family: "JetBrains Mono", "Consolas", monospace; font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
+    .topbar {
+      background: var(--ink);
+      color: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 56px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .tag-y {
+      display: inline-flex;
+      align-items: center;
+      background: var(--yellow);
+      color: var(--ink);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      line-height: 1.2;
+    }
+    .nav-links { display: flex; border-left: 1px solid var(--line); }
+    .nav-links a {
+      text-decoration: none;
+      color: #d1d5db;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 16px 18px;
+      border-right: 1px solid var(--line);
+    }
+    .nav-links a.current { background: var(--yellow); color: var(--ink); }
+
+    /* Dark Architectural Hero (Distinct from index.html!) */
+    .hero-dark {
+      background: var(--ink);
+      color: #fff;
+      padding: 52px 0 44px;
+      border-bottom: 4px solid var(--yellow);
+    }
+    .hero-dark-grid {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 36px;
+      align-items: end;
+    }
+    .hero-dark h1 {
+      margin: 14px 0 0;
+      font-family: "Zen Kaku Gothic New", sans-serif;
+      font-weight: 900;
+      font-size: clamp(32px, 5vw, 60px);
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+    }
+    .hero-box {
+      border: 1px solid var(--line);
+      padding: 20px;
+      background: #171a1e;
+    }
+    .hero-box-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      padding: 9px 0;
+      font-size: 13.5px;
+      gap: 12px;
+    }
+    .hero-box-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .hero-box-k { color: #9ca3af; white-space: nowrap; flex-shrink: 0; }
+    .hero-box-v { font-weight: 700; color: #fff; text-align: right; }
+
+    /* Asymmetric 5:7 Sections */
+    .sec {
+      padding: 44px 0;
+      border-bottom: 1px solid var(--ink);
+    }
+    .grid-5-7 {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 32px;
+      align-items: start;
+    }
+    .sec h2 {
+      margin: 8px 0 10px;
+      font-family: "Zen Kaku Gothic New", sans-serif;
+      font-weight: 900;
+      font-size: 28px;
+      line-height: 1.25;
+    }
+    table.spec {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border-top: 2px solid var(--ink);
+      border-bottom: 2px solid var(--ink);
+      font-size: 13.5px;
+    }
+    table.spec th, table.spec td {
+      padding: 14px 14px;
+      border-bottom: 1px solid var(--line-light);
+      text-align: left;
+      vertical-align: top;
+    }
+    table.spec th {
+      background: #f5f6f8;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Interactive Case Switcher */
+    .case-tabs {
+      display: flex;
+      border: 1px solid var(--ink);
+      margin-bottom: 16px;
+    }
+    .case-btn {
+      flex: 1;
+      appearance: none;
+      border: 0;
+      border-right: 1px solid var(--ink);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 12px 10px;
+      cursor: pointer;
+    }
+    .case-btn:last-child { border-right: 0; }
+    .case-btn.active { background: var(--ink); color: var(--yellow); }
+    .case-body {
+      background: var(--surface);
+      border: 1px solid var(--ink);
+      padding: 22px;
+    }
+    .ba-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 14px;
+    }
+    .ba-col {
+      border: 1px solid var(--line-light);
+      padding: 14px;
+      background: #f8f9fa;
+    }
+    .ba-col.after {
+      border-color: var(--ink);
+      background: #fff;
+    }
+    footer {
+      padding: 24px 0 40px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    @media (max-width: 900px) {
+      .hero-dark-grid, .grid-5-7, .ba-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div style="display:flex; align-items:center; gap:12px; font-weight:700; font-size:14px;">
+        <span class="tag-y">PORTFOLIO 02</span>
+        <span>2名体制 Web開発・WordPress改修・ミニツール開発</span>
+      </div>
+      <nav class="nav-links">
+        <a href="index.html">01 AI業務自動化デモ</a>
+        <a href="web-dev.html" class="current">02 2名体制Web開発・改修</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero-dark">
+    <div class="wrap hero-dark-grid">
+      <div>
+        <span class="tag-y">TWO-PERSON ENGINEERING TEAM</span>
+        <h1>要件整理と実装を分担。<br />手戻りのないWeb改修。</h1>
+      </div>
+      <div class="hero-box">
+        <div class="hero-box-row">
+          <span class="hero-box-k">専任エンジニア</span>
+          <span class="hero-box-v">Web開発実務 10年以上（PL経験）</span>
+        </div>
+        <div class="hero-box-row">
+          <span class="hero-box-k">主要スタック</span>
+          <span class="hero-box-v mono">PHP / Laravel / Next.js / TS / MySQL / Docker</span>
+        </div>
+        <div class="hero-box-row">
+          <span class="hero-box-k">進行・AI駆動担当</span>
+          <span class="hero-box-v">Web広告進行5年半・生成AI導入支援</span>
+        </div>
+        <div class="hero-box-row">
+          <span class="hero-box-k">受託実績</span>
+          <span class="hero-box-v mono">135件 / ★4.8（完全リモート）</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <section class="sec">
+      <div class="grid-5-7">
+        <div>
+          <span class="tag-y">01 / ROLE SPLIT</span>
+          <h2>なぜ2名体制だと<br />速くて安全なのか</h2>
+          <p style="font-size:14px; color:var(--muted);">「仕様がうまく伝わらない」「連絡が返ってこない」を防ぎ、コード品質と納期を同時に守る分業設計です。</p>
+        </div>
+        <table class="spec">
+          <thead>
+            <tr>
+              <th style="width:24%;">担当</th>
+              <th style="width:36%;">受け持つ工程</th>
+              <th>根拠となる実務経験</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ディレクション・<br />AI試作担当</strong></td>
+              <td>要件ヒアリング・仕様整理・進行管理・画面プロトタイプ作成・日中連絡窓口</td>
+              <td>Web広告制作会社で5年半ディレクション・250名選考。大手IT企業で生成AI導入・AI駆動開発を担当。</td>
+            </tr>
+            <tr>
+              <td><strong>専任エンジニア<br />（実務10年以上）</strong></td>
+              <td>基本/詳細設計・バックエンド/フロント実装・DB設計・テスト・保守運用</td>
+              <td>2015年〜現在。宿泊予約システムのゼロ構築リプレースPL、EC基幹・不動産アプリ改修（PHP/Laravel/Next.js/MySQL/Docker）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="grid-5-7">
+        <div>
+          <span class="tag-y">02 / USE CASES</span>
+          <h2>対応ケース別の<br />改善シミュレーション</h2>
+          <p style="font-size:14px; color:var(--muted);">ボタンを押すと、よくあるご相談での対応前・対応後の変化と費用目安を確認できます（例示ケース）。</p>
+        </div>
+        <div>
+          <div class="case-tabs" id="case-tabs">
+            <button class="case-btn active" data-c="wp">WordPress修正・改修</button>
+            <button class="case-btn" data-c="sys">PHP/Laravel 機能追加</button>
+            <button class="case-btn" data-c="tool">社内ミニツール構築</button>
+          </div>
+          <div class="case-body" id="case-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" style="border-bottom:0;">
+      <div class="grid-5-7">
+        <div>
+          <span class="tag-y">03 / PRICING</span>
+          <h2>費用・納期目安</h2>
+          <p style="font-size:14px; color:var(--muted);">着手前に「対象範囲・金額・納期」を1枚にまとめて合意してから実装に入ります。</p>
+        </div>
+        <table class="spec">
+          <thead>
+            <tr>
+              <th>メニュー</th>
+              <th>費用目安</th>
+              <th>納期目安</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>WordPress不具合修正・ページ追加・フォーム設置</strong></td>
+              <td class="mono"><strong>¥15,000〜¥30,000</strong></td>
+              <td class="mono">3〜5営業日</td>
+            </tr>
+            <tr>
+              <td><strong>PHP / Laravel / Next.js 既存機能追加・管理画面改修</strong></td>
+              <td class="mono"><strong>¥50,000〜¥150,000</strong></td>
+              <td class="mono">1〜3週間</td>
+            </tr>
+            <tr>
+              <td><strong>業務管理ミニアプリ・GAS / Python / Slack連携開発</strong></td>
+              <td class="mono"><strong>¥50,000〜¥150,000</strong></td>
+              <td class="mono">7〜14営業日</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      注記：本ページの改善シミュレーション・費用は目安例です。実案件では現行環境を確認のうえ正式にお見積りいたします。稼働条件：平日夜・土日中心（週10〜15時間・完全リモート／平日日中もチャット確認可）。
+    </div>
+  </footer>
+
+  <script>
+    const cases = {
+      wp: {
+        title: "WordPressの表示崩れ修正・お問い合わせフォーム改修（例）",
+        meta: "費用目安：¥15,000〜¥30,000｜期間：3〜5営業日",
+        before: "・スマホ表示でテーブルとボタンが画面外にはみ出している\n・プラグイン更新後から問い合わせメールが届かない\n・どこを触れば直るか社内で分からず放置状態",
+        after: "・テスト環境で原因を特定し、本番を壊さず安全に修正\n・レスポンシブ崩れを320px〜PC幅まで全画面検証\n・メール送信ログと再発防止の更新手順書を1枚納品"
+      },
+      sys: {
+        title: "PHP / Laravel 予約・業務管理システムの機能追加（例）",
+        meta: "費用目安：¥50,000〜¥150,000｜期間：1〜3週間",
+        before: "・仕様書が古く、既存コードを読み解ける担当者が不在\n・管理画面からCSV出力ができず毎月手作業で転記\n・改修のたびに別機能が壊れないか不安",
+        after: "・実務10年エンジニアがコードベースから現行仕様を棚卸し\n・共通モジュール化とテスト手順を揃えて安全に機能追加\n・ディレクター窓口が毎営業日進捗を分かりやすく共有"
+      },
+      tool: {
+        title: "スプレッドシート＋Slack＋AI連携 業務ミニツール新規構築（例）",
+        meta: "費用目安：¥50,000〜¥120,000｜期間：7〜14営業日",
+        before: "・案件進捗・請求チェック・日報確認が複数ツールに分散\n・抜け漏れ確認だけで担当者が毎週数時間を消費\n・高額なSaaSを導入しても現場が使いこなせない",
+        after: "・既存のGoogleスプレッドシートとSlackをそのまま活かして自動化\n・異常や締切超過だけをSlackへ自動通知する軽量仕組みを構築\n・画面マニュアル付きで導入当日から現場で運用開始"
+      }
+    };
+    function renderCase(k) {
+      const c = cases[k];
+      document.getElementById('case-body').innerHTML = `
+        <div style="font-weight:700; font-size:16px;">${c.title}</div>
+        <div class="mono" style="font-size:12px; color:var(--muted); margin-top:4px;">${c.meta}</div>
+        <div class="ba-grid">
+          <div class="ba-col">
+            <div class="mono" style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:6px;">BEFORE（よくある課題）</div>
+            <div style="white-space:pre-wrap; font-size:13px;">${c.before}</div>
+          </div>
+          <div class="ba-col after">
+            <div class="mono" style="font-size:11px; font-weight:700; color:var(--ink); margin-bottom:6px;">AFTER（2名体制での納品後）</div>
+            <div style="white-space:pre-wrap; font-size:13px;">${c.after}</div>
+          </div>
+        </div>`;
+    }
+    document.querySelectorAll('#case-tabs .case-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#case-tabs .case-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        renderCase(b.dataset.c);
+      });
+    });
+    renderCase('wp');
+  </script>
+</body>
+</html>

@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI業務自動化 実装デモ3点｜問い合わせ下書き・請求異常検知・規程RAG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #eceef0;
+      --surface: #ffffff;
+      --ink: #101214;
+      --ink-sub: #3b4048;
+      --ink-muted: #5c636e;
+      --line: #c9cfd6;
+      --line-strong: #101214;
+      --accent: #d9381e;
+      --ok: #0b6b4f;
+      --warn: #9a5b00;
+    }
+    * { box-sizing: border-box; }
+    html { font-feature-settings: "palt" 1; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      font-size: 15px;
+      line-height: 1.72;
+      font-feature-settings: "palt" 1;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top utility bar */
+    .topbar {
+      border-bottom: 1px solid var(--line-strong);
+      background: var(--surface);
+    }
+    .topbar-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 56px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .site-id {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .num-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--ink);
+      color: #fff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 0;
+      line-height: 1.2;
+    }
+    .num-tag.red { background: var(--accent); }
+    .nav-links {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      border-left: 1px solid var(--line);
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 16px 18px;
+      border-right: 1px solid var(--line);
+      transition: background 0.12s;
+    }
+    .nav-links a:hover { background: var(--paper); }
+    .nav-links a.current {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    /* Asymmetric Editorial Hero (NO left-text right-image, NO eyebrow pill) */
+    .hero {
+      border-bottom: 1px solid var(--line-strong);
+      padding: 44px 0 36px;
+      background: var(--paper);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 8fr 4fr;
+      gap: 32px;
+      align-items: end;
+    }
+    .hero h1 {
+      margin: 0;
+      font-family: "Zen Kaku Gothic New", "BIZ UDPGothic", sans-serif;
+      font-weight: 900;
+      font-size: clamp(30px, 4.4vw, 56px);
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+    }
+    .hero-lead {
+      border-left: 2px solid var(--ink);
+      padding-left: 16px;
+      font-size: 14px;
+      color: var(--ink-sub);
+    }
+    .hero-lead p { margin: 0 0 12px; }
+    .spec-strip {
+      display: grid;
+      grid-template-columns: 2fr 2fr 2fr 3fr;
+      border-top: 1px solid var(--line-strong);
+      margin-top: 32px;
+      padding-top: 16px;
+      gap: 16px;
+    }
+    .spec-item {
+      border-right: 1px solid var(--line);
+      padding-right: 14px;
+    }
+    .spec-item:last-child { border-right: 0; }
+    .spec-k {
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+    .spec-v {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-top: 4px;
+      line-height: 1.4;
+      word-break: keep-all;
+    }
+
+    /* Workbench: HARBOR-style Left Nav + Right High-Density Workspace */
+    .workbench {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      border-bottom: 1px solid var(--line-strong);
+      background: var(--surface);
+    }
+    .wb-nav {
+      border-right: 1px solid var(--line-strong);
+      background: #f5f6f8;
+      display: flex;
+      flex-direction: column;
+    }
+    .wb-nav-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .wb-tab {
+      appearance: none;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      padding: 18px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--ink);
+      transition: background 0.12s;
+    }
+    .wb-tab:hover { background: var(--paper); }
+    .wb-tab.active {
+      background: var(--ink);
+      color: #fff;
+    }
+    .wb-tab.active .wb-sub { color: #cbd5e1; }
+    .wb-tab.active .num-tag { background: var(--accent); color: #fff; }
+    .wb-title {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+    .wb-sub {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+    .wb-note {
+      margin-top: auto;
+      padding: 16px 18px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--line);
+    }
+
+    .wb-main {
+      padding: 28px 32px;
+      min-width: 0;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--line-strong);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-family: "Zen Kaku Gothic New", sans-serif;
+      font-weight: 900;
+      font-size: 22px;
+    }
+    .panel-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .pane-split {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 24px;
+    }
+    .pane {
+      border: 1px solid var(--line);
+      padding: 18px;
+      background: var(--surface);
+    }
+    .pane.tinted { background: #f8f9fa; }
+    .pane-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .seg-bar {
+      display: flex;
+      border: 1px solid var(--line-strong);
+      margin-bottom: 12px;
+    }
+    .seg-btn {
+      flex: 1;
+      appearance: none;
+      border: 0;
+      border-right: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 6px;
+      cursor: pointer;
+    }
+    .seg-btn:last-child { border-right: 0; }
+    .seg-btn.active {
+      background: var(--ink);
+      color: #fff;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 0;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      background: var(--surface);
+    }
+    .act-btn {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      border-radius: 0;
+      background: var(--ink);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 18px;
+      cursor: pointer;
+    }
+    .act-btn.accent {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .act-btn.ghost {
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .act-btn:hover { opacity: 0.88; }
+
+    .output-area {
+      white-space: pre-wrap;
+      font-size: 13.5px;
+      line-height: 1.75;
+      padding: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      min-height: 220px;
+    }
+    .check-strip {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ok);
+    }
+
+    /* High-density data table (Demo 2) */
+    table.ledger {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.ledger th, table.ledger td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+    table.ledger th {
+      border-top: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line-strong);
+      background: #f5f6f8;
+      font-size: 12px;
+    }
+    table.ledger tr.is-err td { background: #fdf2f2; color: #991b1b; font-weight: 700; }
+    table.ledger tr.is-warn td { background: #fef9ec; color: #854d0e; font-weight: 700; }
+    .terminal {
+      background: var(--ink);
+      color: #e5e7eb;
+      padding: 16px;
+      font-family: "JetBrains Mono", "BIZ UDPGothic", monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      margin-top: 16px;
+    }
+
+    /* Demo 3 Citation */
+    .cite-box {
+      border-left: 3px solid var(--ink);
+      background: var(--paper);
+      padding: 12px 14px;
+      margin-top: 14px;
+      font-size: 12.5px;
+    }
+
+    /* Pricing row table (NO equal 3-column cards!) */
+    .pricing-sec {
+      padding: 40px 0 48px;
+      border-bottom: 1px solid var(--line-strong);
+    }
+    .sec-head {
+      display: grid;
+      grid-template-columns: 4fr 8fr;
+      gap: 24px;
+      margin-bottom: 24px;
+      align-items: end;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-family: "Zen Kaku Gothic New", sans-serif;
+      font-weight: 900;
+      font-size: 26px;
+      line-height: 1.25;
+    }
+    .price-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border-top: 2px solid var(--line-strong);
+      border-bottom: 2px solid var(--line-strong);
+    }
+    .price-table th, .price-table td {
+      padding: 18px 16px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      text-align: left;
+    }
+    .price-table th {
+      font-size: 12px;
+      color: var(--ink-muted);
+      background: #f5f6f8;
+    }
+    .price-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    footer {
+      padding: 20px 0 36px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid, .spec-strip, .workbench, .pane-split, .sec-head {
+        grid-template-columns: 1fr;
+      }
+      .wb-nav { border-right: 0; border-bottom: 1px solid var(--line-strong); }
+      .spec-item { border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+      .wb-main { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="site-id">
+        <span class="num-tag">PORTFOLIO 01</span>
+        <span>AI業務自動化・実装デモ集（自主制作プロトタイプ）</span>
+      </div>
+      <nav class="nav-links">
+        <a href="index.html" class="current">01 AI業務自動化デモ</a>
+        <a href="web-dev.html">02 2名体制Web開発・改修</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <h1>毎月の手作業を、<br />動く仕組みに置き換える。</h1>
+        <div class="hero-lead">
+          <p>問い合わせ返信・月末請求チェック・社内規程検索の3業務を、そのまま操作できる画面デモにまとめました。</p>
+          <p style="margin:0; font-size:12px; color:var(--ink-muted);">※画面内の企業名・金額・規程は動作検証用の架空データです。</p>
+        </div>
+      </div>
+      <div class="spec-strip">
+        <div class="spec-item">
+          <div class="spec-k">受託実績（2名体制）</div>
+          <div class="spec-v mono">135件 / ★4.8</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-k">生成AI導入実務</div>
+          <div class="spec-v">Gemini Enterprise・ADK・RAG</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-k">業務・バックオフィス</div>
+          <div class="spec-v">日商簿記2級・請求Python自動化</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-k">登壇・実装体制</div>
+          <div class="spec-v">Google開催セミナー登壇／実務10年エンジニア連携</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="wrap" style="padding-top:28px;">
+    <section class="workbench">
+      <aside class="wb-nav" role="tablist">
+        <div class="wb-nav-head">デモを選択（クリックで実動作）</div>
+        <button class="wb-tab active" data-tab="demo1" role="tab">
+          <span class="num-tag">01</span>
+          <span class="wb-title">問い合わせAI返信下書き</span>
+          <span class="wb-sub">受信文から質問を自動分解し、抜け漏れ0の下書きを生成</span>
+        </button>
+        <button class="wb-tab" data-tab="demo2" role="tab">
+          <span class="num-tag">02</span>
+          <span class="wb-title">月末請求・集計の異常検知</span>
+          <span class="wb-sub">発注台帳と請求額を自動照合し、重複・差額だけSlack通知</span>
+        </button>
+        <button class="wb-tab" data-tab="demo3" role="tab">
+          <span class="num-tag">03</span>
+          <span class="wb-title">社内規程・マニュアル RAG</span>
+          <span class="wb-sub">根拠条項と改定日を明示して、推測回答を防止</span>
+        </button>
+        <div class="wb-note">
+          実案件では Google Workspace（GAS・スプレッドシート）・Slack・Backlog・BigQuery・Cloud Run へ組み込みます。
+        </div>
+      </aside>
+
+      <div class="wb-main">
+        <!-- DEMO 01 -->
+        <div class="panel active" id="demo1">
+          <div class="panel-head">
+            <h2>01｜問い合わせ・メール AI自動返信下書き</h2>
+            <span class="panel-meta mono">想定削減：1通 12分 → 2分</span>
+          </div>
+          <div class="pane-split">
+            <div class="pane">
+              <div class="pane-label"><span>受信ケースを選択</span></div>
+              <div class="seg-bar" id="d1-presets">
+                <button class="seg-btn active" data-preset="quote">見積り相談</button>
+                <button class="seg-btn" data-preset="schedule">追加修正</button>
+                <button class="seg-btn" data-preset="urgent">障害一次対応</button>
+              </div>
+              <textarea id="d1-input" rows="7"></textarea>
+              <div class="pane-label" style="margin-top:12px;"><span>文体トーン</span></div>
+              <div class="seg-bar" id="d1-tones">
+                <button class="seg-btn active" data-tone="polite">丁寧ビジネス</button>
+                <button class="seg-btn" data-tone="fast">簡潔スピード</button>
+              </div>
+              <button class="act-btn accent" id="d1-run" style="width:100%;">下書きを生成する</button>
+            </div>
+            <div class="pane tinted">
+              <div class="pane-label">
+                <span>出力下書き（人が最終確認して送信）</span>
+                <button class="act-btn ghost" id="d1-copy" style="padding:4px 10px; font-size:12px;">本文をコピー</button>
+              </div>
+              <div class="output-area" id="d1-output"></div>
+              <div class="check-strip" id="d1-checks"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DEMO 02 -->
+        <div class="panel" id="demo2">
+          <div class="panel-head">
+            <h2>02｜月末請求・スプレッドシート自動照合＆異常検知</h2>
+            <span class="panel-meta mono">想定削減：月40件 12時間 → 15分</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:12px; flex-wrap:wrap;">
+            <span style="font-size:13px; color:var(--ink-sub);">発注台帳と請求CSVを突き合わせ、重複・差額・インボイス番号漏れを自動抽出します。</span>
+            <button class="act-btn accent" id="d2-run">一括照合を実行する</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>請求ID</th>
+                  <th>パートナー名</th>
+                  <th>作業内容</th>
+                  <th>請求額（税込）</th>
+                  <th>発注台帳額</th>
+                  <th>自動判定</th>
+                </tr>
+              </thead>
+              <tbody id="d2-tbody"></tbody>
+            </table>
+          </div>
+          <div class="terminal" id="d2-slack">「一括照合を実行する」を押すと、異常行だけを抜き出した Slack 通知プレビューが表示されます。</div>
+        </div>
+
+        <!-- DEMO 03 -->
+        <div class="panel" id="demo3">
+          <div class="panel-head">
+            <h2>03｜社内規程・マニュアル RAG Q&amp;A（根拠表示つき）</h2>
+            <span class="panel-meta mono">推測回答ゼロ・条項リンク付き</span>
+          </div>
+          <div class="pane-split">
+            <div class="pane">
+              <div class="pane-label"><span>社内からの質問を選択</span></div>
+              <div class="seg-bar" id="d3-qs" style="flex-direction:column;">
+                <button class="seg-btn active" data-q="expense" style="border-right:0; border-bottom:1px solid var(--line-strong); text-align:left; padding:10px 12px;">Q1. 書籍・備品の経費精算上限はいくら？</button>
+                <button class="seg-btn" data-q="remote" style="border-right:0; border-bottom:1px solid var(--line-strong); text-align:left; padding:10px 12px;">Q2. リモートワーク申請は何時まで？</button>
+                <button class="seg-btn" data-q="security" style="border-right:0; text-align:left; padding:10px 12px;">Q3. 外注先へ顧客データを渡すルールは？</button>
+              </div>
+              <input type="text" id="d3-input" placeholder="キーワード検索（経費 / リモート / 外注）" />
+              <button class="act-btn accent" id="d3-run" style="width:100%; margin-top:10px;">根拠付きで検索</button>
+            </div>
+            <div class="pane tinted">
+              <div class="pane-label"><span>回答（社内ドキュメント参照結果）</span></div>
+              <div id="d3-answer" style="font-size:14px; line-height:1.8;"></div>
+              <div class="cite-box" id="d3-cite"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pricing-sec">
+      <div class="sec-head">
+        <h2>導入プラン目安</h2>
+        <div style="font-size:14px; color:var(--ink-sub);">小さく試して現場で定着させてから広げる3段階構成です。要件に合わせて個別見積りいたします。</div>
+      </div>
+      <table class="price-table">
+        <thead>
+          <tr>
+            <th style="width:18%;">プラン</th>
+            <th style="width:18%;">費用目安</th>
+            <th style="width:16%;">期間目安</th>
+            <th>主な納品物・対応範囲</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="num-tag">LIGHT</span><div style="font-weight:700; margin-top:6px;">業務診断・設計</div></td>
+            <td class="price-num">¥10,000</td>
+            <td class="mono">2〜3営業日</td>
+            <td>現状ヒアリング（30分 or テキスト）＋費用対効果の高い自動化候補3案・ツール選定設計書1枚</td>
+          </tr>
+          <tr>
+            <td><span class="num-tag red">STANDARD</span><div style="font-weight:700; margin-top:6px;">動く1機能構築</div></td>
+            <td class="price-num">¥50,000〜</td>
+            <td class="mono">7〜10営業日</td>
+            <td>問い合わせ下書き／スプレッドシート請求自動照合／Slack通知など1機能を実装＋操作マニュアル付き</td>
+          </tr>
+          <tr>
+            <td><span class="num-tag">BUSINESS</span><div style="font-weight:700; margin-top:6px;">本番導入・2名体制</div></td>
+            <td class="price-num">¥150,000〜</td>
+            <td class="mono">2〜4週間</td>
+            <td>社内RAGボット・複数SaaS連携・PHP/Laravel/Next.js改修を実務10年エンジニアと2名体制で構築（月額顧問 ¥50,000〜）</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      注記：本ページの3デモは営業・ご提案用の自主制作プロトタイプです（数値・社名・規程はすべて架空データ）。稼働条件：平日夜・土日中心（週10〜15時間・完全リモート／平日日中もメッセージ確認可）。
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.wb-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.wb-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const d1Data = {
+      quote: {
+        in: "はじめまして。毎月スプレッドシートで外注先40名分の請求チェックを手作業で行っており、丸2日かかっています。自動化の見積り目安と、最短いつ頃導入できるか教えてください。",
+        polite: "お問い合わせありがとうございます。\n外注先40名様分の請求チェック自動化について、ぜひお力添えできればと存じます。\n\n【結論】\n・費用目安：スプレッドシート自動集計＋異常検知（Slack通知）の初期構築で 50,000円〜80,000円（税込目安）です。\n・導入時期：シート構成をご共有いただいてから、最短7〜10営業日で動く初版をご確認いただけます。\n\n【次のステップ】\nまずは現在お使いのシート項目（ダミーデータ可）とチェック基準をメッセージでお知らせいただけますでしょうか。確認のうえ、正確な金額とスケジュールをご提示いたします。\nよろしくお願いいたします。",
+        fast: "ご連絡ありがとうございます。40名分の請求チェック自動化は対応可能です。\n\n・目安費用：50,000円〜80,000円（初期構築）\n・導入目安：仕様確定後 7〜10営業日\n\n現在お使いのシート項目（ダミー可）を共有いただけましたら、正式なお見積りと構成案を24時間以内にお送りします。よろしくお願いいたします。",
+        checks: ["✓ 質問2点へ回答（費用・時期）", "✓ 結論先出し", "✓ 未確認の勝手な確約なし", "✓ 次の行動を明記"]
+      },
+      schedule: {
+        in: "進行中のLP修正ですが、料金表のセクションを1つ追加したいです。追加費用はかかりますか？また、金曜18時の公開に間に合いますか？",
+        polite: "ご連絡ありがとうございます。料金表セクション追加のご相談を確認いたしました。\n\n【結論】\n1. 追加費用：既存デザインに合わせた1セクション追加のため、追加 10,000円（税込）にて対応可能です。\n2. 納期：本日中に掲載する料金テキストをご共有いただけましたら、金曜18時の公開に間に合わせます。\n\n【次のステップ】\n上記条件でよろしければ、掲載予定の料金テキストをお送りいただけますでしょうか。受領後すぐ着手いたします。\nよろしくお願いいたします。",
+        fast: "ご連絡ありがとうございます。\n\n1. 追加費用：＋10,000円（税込）\n2. 納期：本日中にテキスト受領できれば金曜18時公開に間に合います\n\n問題なければ掲載テキストをお送りください。すぐ反映いたします。",
+        checks: ["✓ 質問2点へ回答（費用・納期）", "✓ 前提条件を明示", "✓ 敬語・簡潔さ確認済み"]
+      },
+      urgent: {
+        in: "先ほどから問い合わせフォームの送信ボタンを押してもエラーが出て送れません。確認していただけますか？",
+        polite: "ご連絡ありがとうございます。お問い合わせフォームの不具合でご不便をおかけし申し訳ございません。\n\nただいま本番環境のフォーム設定およびエラーログの確認に着手いたしました。\nまず30分以内（本日中に）原因の一次報告と復旧見込みをご連絡いたします。\n\n恐れ入りますが、もしエラー画面に表示されている文言や発生時刻がお分かりでしたら、あわせてご共有いただけますと調査が早まります。\nよろしくお願いいたします。",
+        fast: "ご連絡ありがとうございます。ご不便をおかけし申し訳ございません。\nただいまフォーム設定とログを確認中です。30分以内に一次原因と復旧見込みをご報告いたします。エラー文言がお分かりでしたらあわせてお知らせください。",
+        checks: ["✓ お詫び1回で簡潔", "✓ 一次報告期限（30分以内）明記", "✓ 調査に必要な情報を1点だけ依頼"]
+      }
+    };
+    let d1Preset = 'quote', d1Tone = 'polite';
+    function renderD1() {
+      const item = d1Data[d1Preset];
+      document.getElementById('d1-input').value = item.in;
+      document.getElementById('d1-output').textContent = item[d1Tone];
+      document.getElementById('d1-checks').innerHTML = item.checks.map(c => `<span>${c}</span>`).join('');
+    }
+    document.querySelectorAll('#d1-presets .seg-btn').forEach(p => {
+      p.addEventListener('click', () => {
+        document.querySelectorAll('#d1-presets .seg-btn').forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        d1Preset = p.dataset.preset;
+        renderD1();
+      });
+    });
+    document.querySelectorAll('#d1-tones .seg-btn').forEach(p => {
+      p.addEventListener('click', () => {
+        document.querySelectorAll('#d1-tones .seg-btn').forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        d1Tone = p.dataset.tone;
+        renderD1();
+      });
+    });
+    document.getElementById('d1-run').addEventListener('click', renderD1);
+    document.getElementById('d1-copy').addEventListener('click', () => {
+      navigator.clipboard?.writeText(document.getElementById('d1-output').textContent);
+      const b = document.getElementById('d1-copy');
+      b.textContent = 'コピー済み';
+      setTimeout(() => b.textContent = '本文をコピー', 1200);
+    });
+    renderD1();
+
+    const d2Rows = [
+      { id: 'INV-101', name: '佐藤デザイン', task: 'LPバナー制作 5点', billed: 55000, order: 55000, st: 'ok', msg: '正常一致' },
+      { id: 'INV-102', name: '田中スタジオ', task: '静止画広告 10点', billed: 88000, order: 77000, st: 'err', msg: '差額 +¥11,000' },
+      { id: 'INV-103', name: '鈴木クリエイト', task: 'WP保守・記事入稿', billed: 33000, order: 33000, st: 'ok', msg: '正常一致' },
+      { id: 'INV-101', name: '佐藤デザイン', task: 'LPバナー制作 5点', billed: 55000, order: 55000, st: 'err', msg: '請求ID重複' },
+      { id: 'INV-104', name: '高橋企画', task: '動画サムネ 8点', billed: 24000, order: 24000, st: 'warn', msg: '登録番号空欄' }
+    ];
+    function renderD2(checked) {
+      document.getElementById('d2-tbody').innerHTML = d2Rows.map(r => {
+        const cls = checked ? (r.st === 'err' ? 'is-err' : r.st === 'warn' ? 'is-warn' : '') : '';
+        const status = !checked ? '未照合' : r.msg;
+        return `<tr class="${cls}"><td class="mono">${r.id}</td><td>${r.name}</td><td>${r.task}</td><td class="mono">¥${r.billed.toLocaleString()}</td><td class="mono">¥${r.order.toLocaleString()}</td><td>${status}</td></tr>`;
+      }).join('');
+      if (checked) {
+        document.getElementById('d2-slack').textContent =
+`[請求自動照合アラート｜2026-12-05]
+対象：5件｜正常一致：2件（¥88,000）｜要対応エラー：2件｜要確認：1件
+
+1. INV-102（田中スタジオ）：請求 ¥88,000 vs 発注台帳 ¥77,000（差額 +¥11,000）
+2. INV-101（佐藤デザイン）：請求ID重複を検知（二重振込防止のため保留）
+3. INV-104（高橋企画）：適格請求書登録番号が未入力
+
+→ 正常2件は振込CSVへ自動出力済み。上記3件のみ担当者にてご確認ください。`;
+      }
+    }
+    document.getElementById('d2-run').addEventListener('click', () => renderD2(true));
+    renderD2(false);
+
+    const d3Data = {
+      expense: {
+        q: "書籍・備品の経費精算上限はいくら？",
+        a: "業務に必要な書籍・オンライン教材は【月額10,000円（税込）まで】事前申請不要で購入可能です。10,000円を超える備品・ソフトウェア契約は購入前に上長承認（Slack #経費申請）が必要です。領収書は購入月末までにPDF提出してください。",
+        cite: "根拠：『社内経費精算規程 v3.2』第4条・第6条｜最終改定 2026-10-01"
+      },
+      remote: {
+        q: "リモートワーク申請は何時まで？",
+        a: "通常のリモートワークは【前営業日の17:00まで】に勤怠システムから申請してください。体調不良・天候悪化などやむを得ない当日変更は、始業30分前までに所属チームSlackへ連絡のうえ事後申請が可能です。",
+        cite: "根拠：『勤務形態・リモートワーク運用ガイドライン』§2.1｜最終改定 2026-08-15"
+      },
+      security: {
+        q: "外注先へ顧客データを渡すルールは？",
+        a: "個人情報・顧客データを含むファイルを外部パートナーへ共有する場合は、①NDA締結済み、②案件責任者の事前承認、③閲覧期限付き共有リンク（DL制限あり）の3点が必須です。個人メール・LINE送付は禁止されています。",
+        cite: "根拠：『情報セキュリティ管理規程』第12条｜最終改定 2026-09-01"
+      }
+    };
+    function renderD3(k) {
+      const it = d3Data[k] || d3Data.expense;
+      document.getElementById('d3-input').value = it.q;
+      document.getElementById('d3-answer').textContent = it.a;
+      document.getElementById('d3-cite').textContent = it.cite;
+    }
+    document.querySelectorAll('#d3-qs .seg-btn').forEach(p => {
+      p.addEventListener('click', () => {
+        document.querySelectorAll('#d3-qs .seg-btn').forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        renderD3(p.dataset.q);
+      });
+    });
+    document.getElementById('d3-run').addEventListener('click', () => {
+      const v = document.getElementById('d3-input').value;
+      if (v.includes('リモート') || v.includes('勤怠')) renderD3('remote');
+      else if (v.includes('外注') || v.includes('顧客') || v.includes('データ')) renderD3('security');
+      else renderD3('expense');
+    });
+    renderD3('expense');
+  </script>
+</body>
+</html>
