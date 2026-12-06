@@ -58,9 +58,10 @@
     .site-id {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       font-weight: 700;
       font-size: 14px;
+      min-width: 0;
     }
     .num-tag {
       display: inline-flex;
@@ -74,6 +75,8 @@
       padding: 3px 8px;
       border-radius: 0;
       line-height: 1.2;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .num-tag.red { background: var(--accent); }
     .nav-links {
@@ -431,6 +434,22 @@
       .wb-nav { border-right: 0; border-bottom: 1px solid var(--line-strong); }
       .spec-item { border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
       .wb-main { padding: 20px 16px; }
+    }
+    @media (max-width: 600px) {
+      .wrap { padding: 0 16px; }
+      .topbar-inner { gap: 0; padding-top: 10px; }
+      .site-id { width: 100%; padding-bottom: 10px; font-size: 13px; }
+      .nav-links { width: 100%; border-left: 0; border-top: 1px solid var(--line); }
+      .nav-links a { flex: 1; text-align: center; padding: 11px 6px; font-size: 12px; white-space: nowrap; }
+      .nav-links a:last-child { border-right: 0; }
+      .hero { padding: 28px 0 24px; }
+      .hero h1 { font-size: 25px; line-height: 1.26; letter-spacing: -0.02em; }
+      .price-table, .price-table tbody, .price-table tr, .price-table td { display: block; width: 100%; }
+      .price-table thead { display: none; }
+      .price-table tr { border-bottom: 2px solid var(--line-strong); padding: 12px 14px; }
+      .price-table tr:last-child { border-bottom: 0; }
+      .price-table td { border-bottom: 0; padding: 4px 0; font-size: 13.5px; }
+      .price-num { font-size: 18px; }
     }
   </style>
 </head>

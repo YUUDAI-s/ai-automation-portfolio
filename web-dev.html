@@ -54,6 +54,8 @@
       font-weight: 700;
       padding: 3px 8px;
       line-height: 1.2;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .nav-links { display: flex; border-left: 1px solid var(--line); }
     .nav-links a {
@@ -190,6 +192,21 @@
     }
     @media (max-width: 900px) {
       .hero-dark-grid, .grid-5-7, .ba-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .wrap { padding: 0 16px; }
+      .topbar-inner { gap: 0; padding-top: 10px; }
+      .topbar-inner > div:first-child { width: 100%; padding-bottom: 10px; font-size: 13px !important; }
+      .nav-links { width: 100%; border-left: 0; border-top: 1px solid var(--line); }
+      .nav-links a { flex: 1; text-align: center; padding: 11px 6px; font-size: 12px; white-space: nowrap; }
+      .nav-links a:last-child { border-right: 0; }
+      .hero-dark { padding: 32px 0 28px; }
+      .hero-dark h1 { font-size: 25px; line-height: 1.26; letter-spacing: -0.02em; }
+      .hero-box { padding: 14px 16px; }
+      .hero-box-row { flex-direction: column; gap: 3px; padding: 10px 0; }
+      .hero-box-v { text-align: left; }
+      .case-btn { font-size: 12px; padding: 10px 6px; }
+      table.spec th, table.spec td { padding: 10px 8px; font-size: 12.5px; }
     }
   </style>
 </head>
